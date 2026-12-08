@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.api.deps import require_admin_or_demo
 from app.core.config import get_settings
-from app.core.database import get_db, has_pgvector_extension
+from app.core.database import get_db, has_pgvector_extension, uses_pgvector_embedding_column
 from app.ingestion.pipeline import (
     fetch_greenhouse_jobs,
     fetch_lever_jobs,
@@ -113,9 +113,8 @@ def get_system_status(db: Session = Depends(get_db)):
         pg_ok = False
 
     pgvector_ok = has_pgvector_extension() if pg_ok else False
-    vec_backend = (
-        "postgres_pgvector_hnsw" if pgvector_ok else "postgres_array_exact_cosine"
-    )
+    vector_column_ok = uses_pgvector_embedding_column(db) if pg_ok else False
+    vec_backend = "postgres_pgvector_hnsw" if vector_column_ok else "postgres_array_exact_cosine"
 
     redis_conn: bool | None = None
     if settings.redis_enabled:

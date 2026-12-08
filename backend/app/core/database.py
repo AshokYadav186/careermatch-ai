@@ -52,5 +52,29 @@ def has_pgvector_extension() -> bool:
         return False
 
 
+def uses_pgvector_embedding_column(db: Session) -> bool:
+    """Check the jobs column type; the extension may exist while a schema uses arrays."""
+    try:
+        return bool(
+            db.execute(
+                text(
+                    """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM pg_attribute
+                        WHERE attrelid = to_regclass('jobs')
+                          AND attname = 'embedding'
+                          AND attnum > 0
+                          AND NOT attisdropped
+                          AND format_type(atttypid, atttypmod) LIKE 'vector%'
+                    )
+                    """
+                )
+            ).scalar()
+        )
+    except Exception:
+        return False
+
+
 def clear_pgvector_cache() -> None:
     has_pgvector_extension.cache_clear()

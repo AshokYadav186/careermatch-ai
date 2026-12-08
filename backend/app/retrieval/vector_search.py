@@ -4,7 +4,7 @@ import numpy as np
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.database import has_pgvector_extension
+from app.core.database import uses_pgvector_embedding_column
 from app.models.job import Job
 from app.retrieval.embeddings import embedding_service
 
@@ -18,7 +18,7 @@ def vector_search_jobs(
     """Perform semantic cosine-similarity retrieval over active jobs.
 
     Uses native pgvector `<=>` cosine distance (backed by HNSW index) when the
-    `vector` extension is installed in PostgreSQL. Otherwise, fetches active/eligible
+    jobs.embedding column is a pgvector type. Otherwise, fetches active/eligible
     stored float arrays from PostgreSQL and computes exact cosine similarity in NumPy.
     """
     if not query.strip():
@@ -26,7 +26,7 @@ def vector_search_jobs(
 
     query_vec = embedding_service.embed_query(query)
 
-    if has_pgvector_extension():
+    if uses_pgvector_embedding_column(db):
         # Overfetch when structured filters restrict the eligible set so approximate HNSW
         # does not silently drop eligible candidates.
         overfetch = max(top_k * 4, 150) if eligible_job_ids is not None else top_k
